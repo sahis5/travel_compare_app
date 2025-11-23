@@ -5,6 +5,50 @@ document.addEventListener("DOMContentLoaded", function () {
   const clearBtnContainer = document.querySelector('.center-btn');
   const dropdown = document.getElementById('support-dropdown');
   const supportLink = document.getElementById('support-link');
+  // script.js (append / merge)
+  const BACKEND_BASE = window.BACKEND_BASE || "https://your-travel-backend-url"; // replace or set dynamically
+  const TOGGLE_BTN = document.getElementById("honeypot-toggle-btn");
+  const STATE_SPAN = document.getElementById("honeypot-state");
+
+  async function refreshHoneypotState() {
+    try {
+      const r = await fetch(`${BACKEND_BASE}/honeypot/status`);
+      const j = await r.json();
+      const enabled = !!j.enabled;
+      TOGGLE_BTN.textContent = enabled ? "Turn OFF" : "Turn ON";
+      STATE_SPAN.textContent = enabled ? "Enabled" : "Disabled";
+      TOGGLE_BTN.dataset.enabled = enabled ? "1" : "0";
+    } catch (err) {
+      TOGGLE_BTN.textContent = "Error";
+      STATE_SPAN.textContent = "Cannot reach backend";
+      console.error(err);
+    }
+  }
+
+  async function toggleHoneypot() {
+    const currentlyEnabled = TOGGLE_BTN.dataset.enabled === "1";
+    const body = { enabled: !currentlyEnabled };
+    try {
+      // If you set a TOGGLE_ADMIN_KEY, send as header:
+      const opts = {
+        method: "POST",
+        headers: { "Content-Type": "application/json" /*, "x-admin-key": "YOUR_KEY" */ },
+        body: JSON.stringify(body),
+      };
+      const r = await fetch(`${BACKEND_BASE}/honeypot/toggle`, opts);
+      const j = await r.json();
+      await refreshHoneypotState();
+      alert("Honeypot forwarding: " + (j.enabled ? "ON" : "OFF"));
+    } catch (err) {
+      console.error(err);
+      alert("Toggle failed: " + (err?.message || err));
+    }
+  }
+
+TOGGLE_BTN?.addEventListener("click", toggleHoneypot);
+refreshHoneypotState();
+// optionally poll every 10s:
+// setInterval(refreshHoneypotState, 10000);
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
